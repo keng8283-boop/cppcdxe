@@ -30,12 +30,11 @@ jobs:
         run: |
           mkdir -p edk2/MdeModulePkg/Application/CppcDxe
           cp CppcDxe.c CppcDxe.inf SSDT-CPPC.hex edk2/MdeModulePkg/Application/CppcDxe/
-          sed -i '/DebugLib/d' edk2/MdeModulePkg/Application/CppcDxe/CppcDxe.inf
           sed -i 's/SSDT-CPPC/SSDT_CPPC/g; s/ssdt-cppc/SSDT_CPPC/g' edk2/MdeModulePkg/Application/CppcDxe/SSDT-CPPC.hex
           sed -i 's/AmlCode/SSDT_CPPC_aml_code/g' edk2/MdeModulePkg/Application/CppcDxe/CppcDxe.c
           sed -i '/\[Components\]/a MdeModulePkg/Application/CppcDxe/CppcDxe.inf' edk2/MdeModulePkg/MdeModulePkg.dsc
 
-      - name: Build DXE Driver & Package FFS
+      - name: Build DXE Driver & Package Complete FFS
         run: |
           cd edk2
           make -C BaseTools -j$(nproc) CC="gcc -std=gnu17"
@@ -45,20 +44,34 @@ jobs:
           source edksetup.sh BaseTools
           build -a X64 -t GCC5 -b RELEASE -p MdeModulePkg/MdeModulePkg.dsc -m MdeModulePkg/Application/CppcDxe/CppcDxe.inf
 
+          BUILD_DIR="Build/MdeModule/RELEASE_GCC5/X64"
           mkdir -p out
-          cp Build/MdeModule/RELEASE_GCC5/X64/CppcDxe.efi out/
+          cp "${BUILD_DIR}/CppcDxe.efi" out/
+
+          # 直接找到编译生成的 .depex 文件（已自带合法 SECTION 头部，无需再次 GenSec）
+          DEPEX_FILE=$(find "$BUILD_DIR" -name "CppcDxe.depex" | head -n 1)
+          echo "Found DEPEX: $DEPEX_FILE"
+
           GenSec -s EFI_SECTION_PE32 -o out/CppcDxe.pe32 out/CppcDxe.efi
           GenSec -s EFI_SECTION_USER_INTERFACE -n "CppcDxe" -o out/CppcDxe.ui
-          GenFfs -t EFI_FV_FILETYPE_DRIVER \
-                 -g 8A4E9B12-3C5D-4F7A-9E1B-2D4C6E8A0B1F \
-                 -o out/CppcDxe.ffs \
-                 -i out/CppcDxe.pe32 \
-                 -i out/CppcDxe.ui
+
+          if [ -f "$DEPEX_FILE" ]; then
+            GenFfs -t EFI_FV_FILETYPE_DRIVER \
+                   -g 8A4E9B12-3C5D-4F7A-9E1B-2D4C6E8A0B1F \
+                   -o out/CppcDxe.ffs \
+                   -i "$DEPEX_FILE" \
+                   -i out/CppcDxe.pe32 \
+                   -i out/CppcDxe.ui
+          else
+            GenFfs -t EFI_FV_FILETYPE_DRIVER \
+                   -g 8A4E9B12-3C5D-4F7A-9E1B-2D4C6E8A0B1F \
+                   -o out/CppcDxe.ffs \
+                   -i out/CppcDxe.pe32 \
+                   -i out/CppcDxe.ui
+          fi
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: CppcDxe-Output
-          path: |
-            edk2/out/CppcDxe.efi
-            edk2/out/CppcDxe.ffs
+          path: edk2/out/*
