@@ -34,7 +34,7 @@ OnReadyToBoot (
 
   gBS->CloseEvent (Event);
 
-  // 1. 此时 POST 已完全结束，安全开启全核心 HWP
+  // 1. 此时主板自检已100%完成，安全开启所有核心的 HWP
   EnableHwpOnCore (NULL);
   Status = gBS->LocateProtocol (
                   &gEfiMpServiceProtocolGuid,
@@ -53,7 +53,7 @@ OnReadyToBoot (
                   );
   }
 
-  // 2. 安装包含 _CPC 的 SSDT 表
+  // 2. 安装包含 _CPC 的 SSDT 表到内存
   Status = gBS->LocateProtocol (
                   &gEfiAcpiTableProtocolGuid,
                   NULL,
@@ -78,7 +78,7 @@ CppcDxeEntryPoint (
 {
   EFI_EVENT  ReadyToBootEvent;
 
-  // 入口仅注册 ReadyToBoot 回调，不执行任何硬件操作，100% 不会卡 POST
+  // 入口仅注册 ReadyToBoot 回调，不执行任何硬件操作，绝对不会卡 POST
   return gBS->CreateEventEx (
                 EVT_NOTIFY_SIGNAL,
                 TPL_CALLBACK,
