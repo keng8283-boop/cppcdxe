@@ -1,0 +1,24 @@
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = CppcDxe
+  FILE_GUID                      = 8A4E9B12-3C5D-4F7A-9E1B-2D4C6E8A0B1F
+  MODULE_TYPE                    = DXE_DRIVER
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = CppcDxeEntryPoint
+
+[Sources]
+  CppcDxe.c
+  SSDT-CPPC.hex
+
+[Packages]
+  MdePkg/MdePkg.dec
+
+[LibraryClasses]
+  UefiDriverEntryPoint
+  UefiBootServicesTableLib
+
+[Protocols]
+  gEfiAcpiTableProtocolGuid       ## CONSUMES
+
+[Depex]
+  gEfiAcpiTableProtocolGuid
