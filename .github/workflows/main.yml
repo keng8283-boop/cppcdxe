@@ -16,15 +16,26 @@ jobs:
           path: edk2
           fetch-depth: 1
 
+      - name: Init Essential Submodules Only
+        run: |
+          cd edk2
+          git submodule update --init --depth 1 BaseTools/Source/C/BrotliCompress/brotli MdePkg/Library/BaseFdtLib/libfdt
+
       - name: Setup Build Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential uuid-dev iasl git nasm python3 python-is-python3
 
-      - name: Prepare Module
+      - name: Prepare Module & Fix Array Name
         run: |
           mkdir -p edk2/MdeModulePkg/Application/CppcDxe
           cp CppcDxe.c CppcDxe.inf SSDT-CPPC.hex edk2/MdeModulePkg/Application/CppcDxe/
+          sed -i '/DebugLib/d' edk2/MdeModulePkg/Application/CppcDxe/CppcDxe.inf
+          ARR_NAME=$(grep -oE '[A-Za-z0-9_]+\[\]' SSDT-CPPC.hex | head -n 1 | sed 's/\[\]//')
+          echo "Detected AML array name: $ARR_NAME"
+          if [ -n "$ARR_NAME" ]; then
+            sed -i "s/AmlCode/$ARR_NAME/g" edk2/MdeModulePkg/Application/CppcDxe/CppcDxe.c
+          fi
           sed -i '/\[Components\]/a MdeModulePkg/Application/CppcDxe/CppcDxe.inf' edk2/MdeModulePkg/MdeModulePkg.dsc
 
       - name: Build DXE Driver & Package FFS
