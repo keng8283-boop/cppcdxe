@@ -19,7 +19,7 @@ jobs:
       - name: Init Essential Submodules Only
         run: |
           cd edk2
-          git submodule update --init --depth 1 BaseTools/Source/C/BrotliCompress/brotli MdePkg/Library/BaseFdtLib/libfdt
+          git submodule update --init --depth 1 BaseTools/Source/C/BrotliCompress/brotli MdePkg/Library/BaseFdtLib/libfdt MdePkg/Library/MipiSysTLib/mipisyst
 
       - name: Setup Build Dependencies
         run: |
