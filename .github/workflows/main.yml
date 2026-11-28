@@ -16,10 +16,10 @@ jobs:
           path: edk2
           fetch-depth: 1
 
-      - name: Init Essential Submodules Only
+      - name: Init All Valid Submodules (Skip subhook)
         run: |
           cd edk2
-          git submodule update --init --depth 1 BaseTools/Source/C/BrotliCompress/brotli MdePkg/Library/BaseFdtLib/libfdt MdePkg/Library/MipiSysTLib/mipisyst
+          git submodule status | awk '{print $2}' | grep -v 'subhook' | xargs -r git submodule update --init --depth 1
 
       - name: Setup Build Dependencies
         run: |
