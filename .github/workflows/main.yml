@@ -15,8 +15,10 @@ jobs:
 
       - name: Clone EDK2
         run: |
-          git clone --depth 1 --branch edk2-stable202408 https://github.com
-          cd edk2 && git submodule update --init --depth 1
+          REPO_URL="https://github.com"
+          git clone --depth 1 --branch edk2-stable202408 "$REPO_URL" edk2
+          cd edk2
+          git submodule update --init --depth 1
 
       - name: Prepare Module
         run: |
@@ -28,21 +30,32 @@ jobs:
         run: |
           cd edk2
           make -C BaseTools
-          source edksetup.sh
+          export WORKSPACE=$PWD
+          export EDK_TOOLS_PATH=$PWD/BaseTools
+          export CONF_PATH=$PWD/Conf
+          source edksetup.sh BaseTools
           build -a X64 -t GCC5 -b RELEASE -p MdeModulePkg/MdeModulePkg.dsc -m MdeModulePkg/Application/CppcDxe/CppcDxe.inf
 
           BUILD_DIR="Build/MdeModule/RELEASE_GCC5/X64"
-          # 1. 打包 PE32 段
-          GenSec -s EFI_SECTION_PE32 -o ${BUILD_DIR}/CppcDxe.pe32 ${BUILD_DIR}/CppcDxe.efi
-          # 2. 打包 UI 名称段
-          GenSec -s EFI_SECTION_USER_INTERFACE -n "CppcDxe" -o ${BUILD_DIR}/CppcDxe.ui
-          # 3. 封装为完整的 DXE .ffs（自动包含编译生成的 Depex 依赖段）
-          GenFfs -t EFI_FV_FILETYPE_DRIVER \
-                 -g 8A4E9B12-3C5D-4F7A-9E1B-2D4C6E8A0B1F \
-                 -o ${BUILD_DIR}/CppcDxe.ffs \
-                 -i ${BUILD_DIR}/MdeModulePkg/Application/CppcDxe/CppcDxe/OUTPUT/CppcDxe.depex \
-                 -i ${BUILD_DIR}/CppcDxe.pe32 \
-                 -i ${BUILD_DIR}/CppcDxe.ui
+          DEPEX_FILE=$(find "$BUILD_DIR" -name "CppcDxe.depex" | head -n 1)
+
+          GenSec -s EFI_SECTION_PE32 -o "${BUILD_DIR}/CppcDxe.pe32" "${BUILD_DIR}/CppcDxe.efi"
+          GenSec -s EFI_SECTION_USER_INTERFACE -n "CppcDxe" -o "${BUILD_DIR}/CppcDxe.ui"
+
+          if [ -n "$DEPEX_FILE" ]; then
+            GenFfs -t EFI_FV_FILETYPE_DRIVER \
+                   -g 8A4E9B12-3C5D-4F7A-9E1B-2D4C6E8A0B1F \
+                   -o "${BUILD_DIR}/CppcDxe.ffs" \
+                   -i "$DEPEX_FILE" \
+                   -i "${BUILD_DIR}/CppcDxe.pe32" \
+                   -i "${BUILD_DIR}/CppcDxe.ui"
+          else
+            GenFfs -t EFI_FV_FILETYPE_DRIVER \
+                   -g 8A4E9B12-3C5D-4F7A-9E1B-2D4C6E8A0B1F \
+                   -o "${BUILD_DIR}/CppcDxe.ffs" \
+                   -i "${BUILD_DIR}/CppcDxe.pe32" \
+                   -i "${BUILD_DIR}/CppcDxe.ui"
+          fi
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
