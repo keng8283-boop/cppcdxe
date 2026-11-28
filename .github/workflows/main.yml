@@ -14,7 +14,6 @@ jobs:
           repository: tianocore/edk2
           ref: edk2-stable202408
           path: edk2
-          submodules: recursive
           fetch-depth: 1
 
       - name: Setup Build Dependencies
