@@ -48,26 +48,21 @@ jobs:
           mkdir -p out
           cp "${BUILD_DIR}/CppcDxe.efi" out/
 
-          # 直接找到编译生成的 .depex 文件（已自带合法 SECTION 头部，无需再次 GenSec）
           DEPEX_FILE=$(find "$BUILD_DIR" -name "CppcDxe.depex" | head -n 1)
           echo "Found DEPEX: $DEPEX_FILE"
 
+          # 关键修正：加上 -e 参数封装二进制 DEPEX 为标准 EFI_SECTION_DXE_DEPEX
+          GenSec -s EFI_SECTION_DXE_DEPEX -e "$DEPEX_FILE" -o out/CppcDxe.dpx
           GenSec -s EFI_SECTION_PE32 -o out/CppcDxe.pe32 out/CppcDxe.efi
           GenSec -s EFI_SECTION_USER_INTERFACE -n "CppcDxe" -o out/CppcDxe.ui
 
-          if [ -f "$DEPEX_FILE" ]; then
-            GenFfs -t EFI_FV_FILETYPE_DRIVER \
-                   -g 8A4E9B12-3C5D-4F7A-9E1B-2D4C6E8A0B1F \
-                   -o out/CppcDxe.ffs \
-                   -i "$DEPEX_FILE" \
-                   -i out/CppcDxe.pe32 \
-                   -i out/CppcDxe.ui
-          else
-            GenFfs -t EFI_FV_FILETYPE_DRIVER \
-                   -g 8A4E9B12-3C5D-4F7A-9E1B-2D4C6E8A0B1F \
-                   -o out/CppcDxe.ffs \
-                   -i out/CppcDxe.pe32 \
-                   -i out/CppcDxe.ui
+          GenFfs -t EFI_FV_FILETYPE_DRIVER \
+                 -g 8A4E9B12-3C5D-4F7A-9E1B-2D4C6E8A0B1F \
+                 -o out/CppcDxe.ffs \
+                 -i out/CppcDxe.dpx \
+                 -i out/CppcDxe.pe32 \
+                 -i out/CppcDxe.ui
+
           fi
 
       - name: Upload Artifacts
