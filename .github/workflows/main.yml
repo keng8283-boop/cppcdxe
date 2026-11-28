@@ -1,0 +1,39 @@
+name: Build CppcDxe
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential uuid-dev iasl git nasm python3-distutils
+
+      - name: Clone EDK2
+        run: |
+          git clone --depth 1 --branch edk2-stable202408 https://github.com
+          cd edk2 && git submodule update --init --depth 1
+
+      - name: Prepare Module
+        run: |
+          mkdir -p edk2/MdeModulePkg/Application/CppcDxe
+          cp CppcDxe.c CppcDxe.inf SSDT-CPPC.hex edk2/MdeModulePkg/Application/CppcDxe/
+          sed -i '/\[Components\]/a MdeModulePkg/Application/CppcDxe/CppcDxe.inf' edk2/MdeModulePkg/MdeModulePkg.dsc
+
+      - name: Build DXE Driver
+        run: |
+          cd edk2
+          make -C BaseTools
+          source edksetup.sh
+          build -a X64 -t GCC5 -b RELEASE -p MdeModulePkg/MdeModulePkg.dsc -m MdeModulePkg/Application/CppcDxe/CppcDxe.inf
+
+      - name: Upload CppcDxe.efi
+        uses: actions/upload-artifact@v4
+        with:
+          name: CppcDxe-EFI
+          path: edk2/Build/MdeModule/RELEASE_GCC5/X64/CppcDxe.efi
+GenFfs -t EFI_FV_FILETYPE_DRIVER -g 8A4E9B12-3C5D-4F7A-9E1B-2D4C6E8A0B1F -o CppcDxe.ffs -i edk2/Build/MdeModule/RELEASE_GCC5/X64/CppcDxe.efi
