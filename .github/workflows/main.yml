@@ -35,7 +35,7 @@ jobs:
           sed -i 's/AmlCode/SSDT_CPPC_aml_code/g' edk2/MdeModulePkg/Application/CppcDxe/CppcDxe.c
           sed -i '/\[Components\]/a MdeModulePkg/Application/CppcDxe/CppcDxe.inf' edk2/MdeModulePkg/MdeModulePkg.dsc
 
-      - name: Build DXE Driver & Package FFS
+      - name: Build DXE Driver
         run: |
           cd edk2
           make -C BaseTools -j$(nproc) CC="gcc -std=gnu17"
@@ -44,29 +44,12 @@ jobs:
           export CONF_PATH=$PWD/Conf
           source edksetup.sh BaseTools
           build -a X64 -t GCC5 -b RELEASE -p MdeModulePkg/MdeModulePkg.dsc -m MdeModulePkg/Application/CppcDxe/CppcDxe.inf
-
-          BUILD_DIR="Build/MdeModule/RELEASE_GCC5/X64"
-          DEPEX_FILE=$(find "$BUILD_DIR" -name "CppcDxe.depex" | head -n 1)
-          BUILD_DIR="Build/MdeModule/RELEASE_GCC5/X64"
-          DEPEX_FILE=$(find "$BUILD_DIR" -name "CppcDxe.depex" | head -n 1)
-
-          GenSec -s EFI_SECTION_DXE_DEPEX -o "${BUILD_DIR}/CppcDxe.dpx" "$DEPEX_FILE"
-          GenSec -s EFI_SECTION_PE32 -o "${BUILD_DIR}/CppcDxe.pe32" "${BUILD_DIR}/CppcDxe.efi"
-          GenSec -s EFI_SECTION_USER_INTERFACE -n "CppcDxe" -o "${BUILD_DIR}/CppcDxe.ui"
-
-          GenFfs -t EFI_FV_FILETYPE_DRIVER \
-                 -g 8A4E9B12-3C5D-4F7A-9E1B-2D4C6E8A0B1F \
-                 -o "${BUILD_DIR}/CppcDxe.ffs" \
-                 -i "${BUILD_DIR}/CppcDxe.dpx" \
-                 -i "${BUILD_DIR}/CppcDxe.pe32" \
-                 -i "${BUILD_DIR}/CppcDxe.ui"
-
-          fi
+          mkdir -p out
+          cp Build/MdeModule/RELEASE_GCC5/X64/CppcDxe.efi out/
+          find Build/MdeModule/RELEASE_GCC5/X64 -name "*.ffs" -exec cp {} out/CppcDxe.ffs \;
 
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: CppcDxe-Output
-          path: |
-            edk2/Build/MdeModule/RELEASE_GCC5/X64/CppcDxe.efi
-            edk2/Build/MdeModule/RELEASE_GCC5/X64/CppcDxe.ffs
+          path: edk2/out/*
