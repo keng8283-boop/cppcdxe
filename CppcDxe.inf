@@ -3,7 +3,7 @@
   BASE_NAME                      = CppcDxe
   FILE_GUID                      = 8A4E9B12-3C5D-4F7A-9E1B-2D4C6E8A0B1F
   MODULE_TYPE                    = DXE_DRIVER
-  VERSION_STRING                 = 1.0
+  VERSION_STRING                 = 2.0
   ENTRY_POINT                    = CppcDxeEntryPoint
 
 [Sources]
@@ -16,9 +16,11 @@
 [LibraryClasses]
   UefiDriverEntryPoint
   UefiBootServicesTableLib
+  BaseLib
 
 [Protocols]
   gEfiAcpiTableProtocolGuid       ## CONSUMES
+  gEfiMpServiceProtocolGuid       ## CONSUMES
 
 [Depex]
-  gEfiAcpiTableProtocolGuid
+  gEfiAcpiTableProtocolGuid AND gEfiMpServiceProtocolGuid
