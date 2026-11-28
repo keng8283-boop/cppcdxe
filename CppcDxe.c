@@ -4,6 +4,7 @@
 #include <Library/BaseLib.h>
 #include <Protocol/AcpiTable.h>
 #include <Protocol/MpService.h>
+#include <Guid/EventGroup.h>
 #include "SSDT-CPPC.hex"
 
 #define MSR_IA32_PM_ENABLE  0x770
@@ -19,11 +20,11 @@ EnableHwpOnCore (
   }
 }
 
-EFI_STATUS
+VOID
 EFIAPI
-CppcDxeEntryPoint (
-  IN EFI_HANDLE        ImageHandle,
-  IN EFI_SYSTEM_TABLE  *SystemTable
+OnReadyToBoot (
+  IN EFI_EVENT  Event,
+  IN VOID       *Context
   )
 {
   EFI_STATUS                Status;
@@ -31,10 +32,10 @@ CppcDxeEntryPoint (
   EFI_MP_SERVICES_PROTOCOL  *MpServices;
   UINTN                     TableKey;
 
-  // 1. 主核心 (BSP) 开启 HWP
-  EnableHwpOnCore (NULL);
+  gBS->CloseEvent (Event);
 
-  // 2. 唤醒所有其余逻辑核心 (APs) 同步开启 HWP
+  // 1. 此时 POST 已完全结束，安全开启全核心 HWP
+  EnableHwpOnCore (NULL);
   Status = gBS->LocateProtocol (
                   &gEfiMpServiceProtocolGuid,
                   NULL,
@@ -52,22 +53,38 @@ CppcDxeEntryPoint (
                   );
   }
 
-  // 3. 安装包含 _CPC 的 SSDT 表
+  // 2. 安装包含 _CPC 的 SSDT 表
   Status = gBS->LocateProtocol (
                   &gEfiAcpiTableProtocolGuid,
                   NULL,
                   (VOID **)&AcpiTableProtocol
                   );
-  if (EFI_ERROR (Status)) {
-    return Status;
+  if (!EFI_ERROR (Status)) {
+    AcpiTableProtocol->InstallAcpiTable (
+                          AcpiTableProtocol,
+                          (VOID *)AmlCode,
+                          sizeof (AmlCode),
+                          &TableKey
+                          );
   }
+}
 
-  Status = AcpiTableProtocol->InstallAcpiTable (
-                                AcpiTableProtocol,
-                                (VOID *)AmlCode,
-                                sizeof (AmlCode),
-                                &TableKey
-                                );
+EFI_STATUS
+EFIAPI
+CppcDxeEntryPoint (
+  IN EFI_HANDLE        ImageHandle,
+  IN EFI_SYSTEM_TABLE  *SystemTable
+  )
+{
+  EFI_EVENT  ReadyToBootEvent;
 
-  return Status;
+  // 入口仅注册 ReadyToBoot 回调，不执行任何硬件操作，100% 不会卡 POST
+  return gBS->CreateEventEx (
+                EVT_NOTIFY_SIGNAL,
+                TPL_CALLBACK,
+                OnReadyToBoot,
+                NULL,
+                &gEfiEventReadyToBootGuid,
+                &ReadyToBootEvent
+                );
 }
