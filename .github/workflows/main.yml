@@ -41,7 +41,7 @@ jobs:
       - name: Build DXE Driver & Package FFS
         run: |
           cd edk2
-          make -C BaseTools -j$(nproc)
+          make -C BaseTools -j$(nproc) CC="gcc -std=gnu17"
           export WORKSPACE=$PWD
           export EDK_TOOLS_PATH=$PWD/BaseTools
           export CONF_PATH=$PWD/Conf
