@@ -31,8 +31,8 @@ jobs:
           mkdir -p edk2/MdeModulePkg/Application/CppcDxe
           cp CppcDxe.c CppcDxe.inf SSDT-CPPC.hex edk2/MdeModulePkg/Application/CppcDxe/
           sed -i '/DebugLib/d' edk2/MdeModulePkg/Application/CppcDxe/CppcDxe.inf
-          ARR_NAME=$(grep -oE '[A-Za-z0-9_]+\[\]' SSDT-CPPC.hex | head -n 1 | sed 's/\[\]//')
-          echo "Detected AML array name: $ARR_NAME"
+          ARR_NAME=$(grep -E 'unsigned char [A-Za-z0-9_]+\[\]' SSDT-CPPC.hex | head -n 1 | awk '{print $3}' | sed 's/\[\]//')
+          echo "Detected real AML array name: $ARR_NAME"
           if [ -n "$ARR_NAME" ]; then
             sed -i "s/AmlCode/$ARR_NAME/g" edk2/MdeModulePkg/Application/CppcDxe/CppcDxe.c
           fi
