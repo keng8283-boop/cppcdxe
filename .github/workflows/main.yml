@@ -47,23 +47,20 @@ jobs:
 
           BUILD_DIR="Build/MdeModule/RELEASE_GCC5/X64"
           DEPEX_FILE=$(find "$BUILD_DIR" -name "CppcDxe.depex" | head -n 1)
+          BUILD_DIR="Build/MdeModule/RELEASE_GCC5/X64"
+          DEPEX_FILE=$(find "$BUILD_DIR" -name "CppcDxe.depex" | head -n 1)
 
+          GenSec -s EFI_SECTION_DXE_DEPEX -o "${BUILD_DIR}/CppcDxe.dpx" "$DEPEX_FILE"
           GenSec -s EFI_SECTION_PE32 -o "${BUILD_DIR}/CppcDxe.pe32" "${BUILD_DIR}/CppcDxe.efi"
           GenSec -s EFI_SECTION_USER_INTERFACE -n "CppcDxe" -o "${BUILD_DIR}/CppcDxe.ui"
 
-          if [ -n "$DEPEX_FILE" ]; then
-            GenFfs -t EFI_FV_FILETYPE_DRIVER \
-                   -g 8A4E9B12-3C5D-4F7A-9E1B-2D4C6E8A0B1F \
-                   -o "${BUILD_DIR}/CppcDxe.ffs" \
-                   -i "$DEPEX_FILE" \
-                   -i "${BUILD_DIR}/CppcDxe.pe32" \
-                   -i "${BUILD_DIR}/CppcDxe.ui"
-          else
-            GenFfs -t EFI_FV_FILETYPE_DRIVER \
-                   -g 8A4E9B12-3C5D-4F7A-9E1B-2D4C6E8A0B1F \
-                   -o "${BUILD_DIR}/CppcDxe.ffs" \
-                   -i "${BUILD_DIR}/CppcDxe.pe32" \
-                   -i "${BUILD_DIR}/CppcDxe.ui"
+          GenFfs -t EFI_FV_FILETYPE_DRIVER \
+                 -g 8A4E9B12-3C5D-4F7A-9E1B-2D4C6E8A0B1F \
+                 -o "${BUILD_DIR}/CppcDxe.ffs" \
+                 -i "${BUILD_DIR}/CppcDxe.dpx" \
+                 -i "${BUILD_DIR}/CppcDxe.pe32" \
+                 -i "${BUILD_DIR}/CppcDxe.ui"
+
           fi
 
       - name: Upload Artifacts
