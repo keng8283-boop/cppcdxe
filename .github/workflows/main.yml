@@ -8,17 +8,19 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
+      - name: Checkout EDK2
+        uses: actions/checkout@v4
+        with:
+          repository: tianocore/edk2
+          ref: edk2-stable202408
+          path: edk2
+          submodules: recursive
+          fetch-depth: 1
+
       - name: Setup Build Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential uuid-dev iasl git nasm python3 python-is-python3
-
-      - name: Clone EDK2
-        run: |
-          REPO_URL="https://github.com"
-          git clone --depth 1 --branch edk2-stable202408 "$REPO_URL" edk2
-          cd edk2
-          git submodule update --init --depth 1
 
       - name: Prepare Module
         run: |
